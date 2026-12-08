@@ -1,0 +1,22 @@
+{
+  "total capex [kEUR]": 9900.0,
+  "total annual cost [kEUR/yr]": 1477.9862521472696,
+  "electricity consumption [MWh]": 6767.085217781056,
+  "electricity import [MWh]": 2426.582204625462,
+  "electricity export [MWh]": 1525.0591818297803,
+  "electricity unserved [MWh]": 0.0,
+  "electricity dumped [MWh]": 0.0,
+  "electricity local share [%]": 64.14139727028376,
+  "gas consumption [MWh]": 370.6966813355588,
+  "gas import [MWh]": 370.6966813355588,
+  "gas export [MWh]": 0.0,
+  "gas unserved [MWh]": 0.0,
+  "gas dumped [MWh]": 0.0,
+  "gas local share [%]": 0.0,
+  "heat consumption [MWh]": 10500.000000000004,
+  "heat import [MWh]": 0.0,
+  "heat export [MWh]": 0.0,
+  "heat unserved [MWh]": 0.0,
+  "heat dumped [MWh]": 0.0,
+  "heat local share [%]": 100.0
+}

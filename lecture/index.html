@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From PowerNodes to Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --paper:#f4f7f8; --card:#ffffff; --ink:#1d2a30; --soft:#5a6a72; --line:#d6e0e3;
+  --blue:#78A6B6; --blue-d:#3f6f80; --teal:#9DC3C2; --orange:#F4A261; --amber:#F5BD60;
+  --green:#49A078; --lgreen:#B8D7A2; --pgreen:#D0E2AF; --gold:#DDA729; --red:#9D0505;
+  --font:"Poppins",system-ui,Arial,sans-serif; --mono:ui-monospace,Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.5;display:flex;flex-direction:column}
+header{background:var(--blue);color:#fff;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:21px;font-weight:700}
+header span{font-size:13px;opacity:.9}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:16px;padding:16px 22px 0}
+.vis,.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:0;overflow:auto}
+.vis{display:flex;align-items:center;justify-content:center;padding:18px}
+.vis svg{width:100%;height:100%;max-height:100%}
+.panel{padding:20px 24px;display:flex;flex-direction:column;gap:12px}
+.step{font-family:var(--mono);font-size:13px;color:var(--blue-d);letter-spacing:.04em}
+h2{margin:0;font-size:28px;line-height:1.15;color:var(--blue-d);font-weight:700}
+.panel p{margin:0}
+.panel ul{margin:0;padding-left:20px}.panel li{margin:3px 0}
+.key{font-weight:700;font-size:19px;color:var(--ink);border-left:5px solid var(--orange);padding:4px 0 4px 12px;margin:4px 0}
+.small{font-size:14px;color:var(--soft)}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.src a{font-size:12.5px;color:var(--blue-d);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-decoration:none}
+.src a:hover{border-color:var(--blue)}
+code{font-family:var(--mono);font-size:.92em;background:var(--paper);padding:1px 5px;border-radius:4px}
+pre.code{margin:0;width:100%;font-family:var(--mono);font-size:15px;line-height:1.55;background:#1f2b30;color:#e8eef0;border-radius:10px;padding:18px 20px;overflow:auto;white-space:pre}
+pre.code b{color:var(--amber);font-weight:500} pre.code i{color:#8fb3bf;font-style:normal} pre.code u{color:var(--lgreen);text-decoration:none}
+.prompt{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--orange);border-radius:8px;padding:10px 12px;font-size:15px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.prompt button{font:inherit;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer;flex:none}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.card{background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.card .n{font-size:34px;font-weight:700;color:var(--blue-d);line-height:1.1}
+.card .t{font-size:14.5px}
+.card .s{font-size:12px;color:var(--soft);margin-top:auto}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+table.t th{background:var(--blue);color:#fff;font-weight:600}
+table.t td:first-child{font-weight:600;white-space:nowrap}
+.srclist{font-size:13.5px;columns:2;column-gap:28px;width:100%;margin:0;padding-left:18px}
+.srclist li{break-inside:avoid;margin:0 0 8px}
+.srclist a{color:var(--blue-d)}
+footer{padding:12px 22px 16px;display:flex;gap:10px;align-items:center}
+footer button{font:inherit;font-weight:600;font-size:15px;border-radius:10px;padding:7px 14px;cursor:pointer;border:3px solid var(--orange);background:#fff;color:var(--ink)}
+footer button.primary{background:var(--orange);color:#fff}
+button:focus-visible,.seg:focus-visible{outline:3px solid var(--blue-d);outline-offset:2px}
+.bar{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;min-width:0}
+.seg{height:34px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;padding:0 6px;font:inherit;font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.seg.done{background:#e3eef1}
+.seg.now{background:var(--blue);color:#fff;border-color:var(--blue)}
+.seg.part{border-bottom:4px solid var(--orange)}
+@media (max-width:900px){
+  main{grid-template-columns:1fr;overflow:auto}
+  .vis{min-height:340px}
+  .bar{display:none}
+  .cards{grid-template-columns:1fr}
+  .srclist{columns:1}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>From PowerNodes in Excel to a Python model, with an AI agent</h1>
+  <span>Lecture · energy-system modelling · keys: ← → to navigate, F for full screen</span>
+</header>
+<main>
+  <div class="vis" id="vis" aria-label="Illustration for this step"></div>
+  <section class="panel" aria-live="polite">
+    <div class="step" id="step"></div>
+    <h2 id="title"></h2>
+    <div id="text" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="src" id="src"></div>
+  </section>
+</main>
+<footer>
+  <button id="prev" type="button" aria-label="Previous step">←</button>
+  <button id="next" class="primary" type="button" aria-label="Next step">→</button>
+  <div class="bar" id="bar"></div>
+</footer>
+
+<script>
+// Numbers in the charts come from a run of PowerNodes Lite (scenario.py, KNMI 2024 weather).
+const DATA = {"week": {"households electricity": [-0.282, -0.232, -0.207, -0.194, -0.192, -0.2, -0.234, -0.308, -0.369, -0.393, -0.404, -0.413, -0.421, -0.383, -0.377, -0.375, -0.425, -0.611, -0.611, -0.566, -0.516, -0.478, -0.431, -0.367, -0.297, -0.243, -0.214, -0.198, -0.191, -0.201, -0.241, -0.301, -0.357, -0.382, -0.382, -0.374, -0.395, -0.36, -0.361, -0.361, -0.406, -0.595, -0.6, -0.564, -0.513, -0.474, -0.43, -0.369, -0.297, -0.244, -0.213, -0.201, -0.191, -0.201, -0.232, -0.297, -0.365, -0.385, -0.381, -0.383, -0.39, -0.377, -0.369, -0.375, -0.42, -0.599, -0.618, -0.57, -0.522, -0.481, -0.428, -0.36, -0.285, -0.235, -0.206, -0.194, -0.19, -0.199, -0.234, -0.299, -0.361, -0.38, -0.369, -0.369, -0.374, -0.359, -0.352, -0.352, -0.401, -0.583, -0.609, -0.567, -0.526, -0.485, -0.426, -0.366, -0.294, -0.242, -0.218, -0.205, -0.196, -0.201, -0.237, -0.305, -0.369, -0.394, -0.393, -0.401, -0.398, -0.379, -0.386, -0.379, -0.422, -0.58, -0.61, -0.556, -0.518, -0.467, -0.422, -0.381, -0.322, -0.26, -0.22, -0.207, -0.198, -0.2, -0.214, -0.256, -0.336, -0.418, -0.45, -0.468, -0.497, -0.477, -0.449, -0.447, -0.472, -0.622, -0.644, -0.576, -0.519, -0.465, -0.429, -0.382, -0.308, -0.256, -0.22, -0.201, -0.195, -0.197, -0.209, -0.239, -0.318, -0.407, -0.449, -0.475, -0.496, -0.473, -0.457, -0.451, -0.472, -0.639, -0.64, -0.593, -0.542, -0.478, -0.424, -0.35], "solar roofs": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.003, 0.064, 0.447, 0.335, 0.179, 0.241, 0.192, 0.164, 0.014, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.007, 0.071, 0.253, 0.265, 0.266, 1.482, 0.847, 0.288, 0.107, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.004, 0.079, 0.391, 0.376, 0.258, 0.114, 0.109, 0.092, 0.032, 0.007, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.005, 1.894, 1.529, 0.371, 1.029, 1.397, 1.016, 0.672, 0.11, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.002, 0.99, 1.208, 1.637, 1.673, 1.575, 1.246, 0.722, 0.233, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.017, 0.845, 0.178, 0.278, 0.262, 0.287, 0.873, 0.302, 0.048, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.006, 0.095, 0.127, 0.212, 0.186, 0.135, 0.087, 0.039, 0.013, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "wind turbine": [0.417, 0.169, 0.169, 0.046, 0.417, 0.169, 0.169, 0.169, 0.169, 0.169, 0.169, 0.417, 0.169, 0.417, 0.046, 0.046, 0.046, 0.046, 0.169, 0.169, 0.004, 0.004, 0.046, 0.046, 0.046, 0.046, 0.046, 0.046, 0.046, 0.046, 0.046, 0.169, 0.169, 0.169, 0.169, 0.835, 0.169, 0.169, 0.169, 0.169, 0.046, 0.169, 0.417, 0.417, 0.417, 0.835, 0.835, 0.835, 0.835, 0.835, 1.467, 0.417, 0.835, 0.835, 0.169, 0.417, 0.417, 0.169, 0.046, 0.046, 0.004, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.004, 0.004, 0.0, 0.0, 0.004, 0.004, 0.0, 0.004, 0.0, 0.0, 0.0, 0.004, 0.046, 0.0, 0.046, 0.004, 0.046, 0.046, 0.169, 0.417, 0.046, 0.046, 0.046, 0.046, 0.004, 0.004, 0.046, 0.169, 0.046, 0.169, 0.169, 0.417, 0.835, 1.467, 0.835, 0.835, 0.835, 0.835, 0.835, 0.835, 0.417, 0.417, 0.835, 0.835, 0.417, 0.417, 0.835, 0.417, 0.417, 0.417, 0.835, 0.835, 0.417, 0.835, 1.467, 1.467, 0.835, 0.417, 0.417, 0.417, 0.417, 0.835, 0.835, 0.417, 0.417, 0.417, 0.417, 0.169, 0.417, 0.417, 0.417, 0.417, 0.835, 1.467, 2.0, 1.467, 1.467, 2.0, 1.467, 2.0, 2.0, 2.0, 1.467, 1.467, 1.467, 1.467, 2.0, 2.0, 2.0, 2.0, 2.0], "heat pump": [-0.226, -0.238, -0.267, -0.302, -0.374, -0.546, -0.798, -0.857, -0.857, -0.857, -0.857, -0.855, -0.81, -0.787, -0.796, -0.85, -0.857, -0.857, -0.857, -0.857, -0.838, -0.719, -0.506, -0.295, -0.223, -0.235, -0.262, -0.298, -0.369, -0.542, -0.791, -0.857, -0.857, -0.857, -0.857, -0.835, -0.781, -0.763, -0.776, -0.837, -0.857, -0.857, -0.857, -0.857, -0.854, -0.732, -0.515, -0.301, -0.226, -0.238, -0.266, -0.304, -0.373, -0.546, -0.799, -0.857, -0.857, -0.857, -0.857, -0.85, -0.804, -0.781, -0.79, -0.846, -0.857, -0.857, -0.857, -0.857, -0.856, -0.73, -0.513, -0.299, -0.226, -0.237, -0.265, -0.302, -0.374, -0.549, -0.799, -0.857, -0.857, -0.857, -0.857, -0.857, -0.828, -0.811, -0.826, -0.857, -0.857, -0.857, -0.857, -0.857, -0.857, -0.747, -0.525, -0.307, -0.264, -0.25, -0.267, -0.297, -0.338, -0.424, -0.63, -0.857, -0.857, -0.857, -0.857, -0.857, -0.857, -0.836, -0.793, -0.824, -0.857, -0.857, -0.857, -0.857, -0.784, -0.699, -0.565, -0.368, -0.276, -0.252, -0.26, -0.29, -0.325, -0.4, -0.571, -0.82, -0.857, -0.857, -0.857, -0.857, -0.857, -0.847, -0.795, -0.799, -0.854, -0.857, -0.857, -0.829, -0.758, -0.651, -0.471, -0.272, -0.225, -0.234, -0.261, -0.297, -0.365, -0.538, -0.783, -0.857, -0.857, -0.857, -0.857, -0.857, -0.824, -0.804, -0.819, -0.857, -0.857, -0.857, -0.857, -0.857, -0.857, -0.744, -0.525, -0.307], "battery": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.475, 0.107, 0.321, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.164, -0.312, -0.353, -0.987, 0.088, -0.271, -0.088, 0.862, 0.733, 0.275, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.676, -0.297, 0.85, 0.025, -0.2, 0.154, 0.026, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.003, -0.556, -0.584, -0.736, -0.866, -1.0, 0.136, 0.444, 0.602, 0.632, 0.578, 0.467, 0.51, 0.0, -0.086, -0.237, 0.094, 0.063, -0.337, 0.106, 0.183, 0.148, 0.0, -0.487, 0.438, 0.0, -0.404, -0.4, -0.383, 0.525, 0.544, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.099, -0.474, -0.91, -0.387, -0.329, -0.906, -0.32, -0.79, -0.0, -0.0, -0.0, -0.0, 0.029, 0.03, -0.066, -0.0, -0.0, -0.0, -0.0], "electricity grid": [0.091, 0.302, 0.305, 0.449, 0.148, 0.578, 0.864, 0.994, 0.993, 0.634, 0.757, 0.672, 0.821, 0.56, 0.962, 1.165, 1.236, 1.422, 1.299, 1.254, 1.35, 1.193, 0.891, 0.616, 0.475, 0.432, 0.43, 0.449, 0.515, 0.698, 0.986, 0.983, 0.974, 0.817, 0.805, 0.107, -0.0, -0.0, 0.36, 0.922, 1.217, 1.283, 1.041, 1.004, 0.951, 0.371, 0.11, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, 0.451, 0.683, 0.816, 0.93, 1.075, 1.049, 1.067, 1.189, 1.271, 1.456, 1.475, 1.427, 1.379, 1.212, 0.941, 0.658, 0.511, 0.472, 0.471, 0.497, 0.564, 0.744, 1.028, 1.152, -0.0, -0.0, -0.0, 0.172, -0.0, -0.0, 0.48, 1.099, 1.253, 1.395, 1.466, 1.378, 1.379, 1.185, 0.905, 0.505, 0.141, 0.447, 0.44, 0.456, 0.488, 0.621, 0.862, 1.114, 0.067, -0.0, -0.0, -0.0, -0.0, -0.0, -0.01, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, 0.238, 0.571, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, 0.219, 0.224, -0.0, 0.243, 0.194, -0.0, -0.0, -0.0, -0.0, 0.237, 0.909, 1.062, 0.667, 0.57, 0.86, 0.699, 0.482, 0.236, 0.364, 0.073, 0.065, 0.081, 0.143, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.025, -0.81, -0.764, -0.172, -0.138, -0.0, -0.0, -0.484, -0.601, -0.777, -1.051, -1.344]}, "weeknls": [-0.091, -0.302, -0.305, -0.449, -0.148, -0.578, -0.864, -0.994, -0.993, -0.634, -0.757, -0.672, -0.821, -0.56, -0.962, -1.165, -1.236, -1.422, -1.299, -1.254, -1.35, -1.193, -0.891, -0.616, -0.475, -0.432, -0.43, -0.449, -0.515, -0.698, -0.986, -0.983, -0.974, -0.817, -0.805, -0.107, 0.0, 0.0, -0.36, -0.922, -1.217, -1.283, -1.041, -1.004, -0.951, -0.371, -0.11, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.451, -0.683, -0.816, -0.93, -1.075, -1.049, -1.067, -1.189, -1.271, -1.456, -1.475, -1.427, -1.379, -1.212, -0.941, -0.658, -0.511, -0.472, -0.471, -0.497, -0.564, -0.744, -1.028, -1.152, 0.0, 0.0, 0.0, -0.172, 0.0, 0.0, -0.48, -1.099, -1.253, -1.395, -1.466, -1.378, -1.379, -1.185, -0.905, -0.505, -0.141, -0.447, -0.44, -0.456, -0.488, -0.621, -0.862, -1.114, -0.067, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.238, -0.571, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.219, -0.224, 0.0, -0.243, -0.194, 0.0, 0.0, 0.0, 0.0, -0.237, -0.909, -1.062, -0.667, -0.57, -0.86, -0.699, -0.482, -0.236, -0.364, -0.073, -0.065, -0.081, -0.143, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.025, 0.81, 0.764, 0.172, 0.138, 0.0, 0.0, 0.484, 0.601, 0.777, 1.051, 1.344], "ldc": [4.172, 2.431, 2.181, 2.059, 1.909, 1.81, 1.725, 1.601, 1.529, 1.476, 1.41, 1.338, 1.249, 1.188, 1.123, 1.064, 0.998, 0.961, 0.92, 0.864, 0.827, 0.786, 0.741, 0.681, 0.639, 0.601, 0.565, 0.527, 0.495, 0.459, 0.421, 0.374, 0.336, 0.288, 0.24, 0.204, 0.163, 0.131, 0.102, 0.065, 0.029, 0.004, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.008, -0.029, -0.053, -0.077, -0.096, -0.11, -0.124, -0.141, -0.159, -0.177, -0.196, -0.206, -0.212, -0.22, -0.23, -0.239, -0.246, -0.254, -0.262, -0.27, -0.281, -0.292, -0.302, -0.311, -0.322, -0.329, -0.339, -0.346, -0.356, -0.366, -0.373, -0.384, -0.394, -0.403, -0.413, -0.423, -0.431, -0.437, -0.444, -0.453, -0.461, -0.47, -0.477, -0.484, -0.494, -0.502, -0.514, -0.522, -0.536, -0.548, -0.565, -0.58, -0.593, -0.609, -0.624, -0.643, -0.66, -0.678, -0.694, -0.709, -0.726, -0.742, -0.76, -0.772, -0.79, -0.807, -0.823, -0.842, -0.865, -0.881, -0.899, -0.921, -0.935, -0.955, -0.978, -0.993, -1.014, -1.036, -1.057, -1.075, -1.092, -1.106, -1.126, -1.141, -1.158, -1.181, -1.201, -1.22, -1.243, -1.271, -1.301, -1.325, -1.362, -1.388, -1.425, -1.456], "hour": 80, "hourOfYear": 416, "bal": {"electricity": {"consumption [MWh]": 6767.1, "production [MWh]": 5865.6, "import [MWh]": 2426.6, "export [MWh]": 1525.1, "unserved [MWh]": 0.0, "dumped [MWh]": 0.0, "peak import [kW]": 1548.0, "local share [%]": 64.1}, "gas": {"consumption [MWh]": 370.7, "production [MWh]": 0.0, "import [MWh]": 370.7, "export [MWh]": 0.0, "unserved [MWh]": 0.0, "dumped [MWh]": 0.0, "peak import [kW]": 1456.1, "local share [%]": 0.0}, "heat": {"consumption [MWh]": 10500.0, "production [MWh]": 10500.0, "import [MWh]": 0.0, "export [MWh]": 0.0, "unserved [MWh]": 0.0, "dumped [MWh]": 0.0, "peak import [kW]": 0.0, "local share [%]": 100.0}}};
+
+// ---- sources (all checked on 8 December 2026) -------------------------------------------
+const SRC = {
+  agents:  ["Anthropic, Building effective agents (Dec 2024)", "https://www.anthropic.com/engineering/building-effective-agents"],
+  bp2025:  ["Anthropic, Claude Code: best practices for agentic coding (Apr 2025)", "https://www.anthropic.com/research/claude-code-best-practices"],
+  bpdocs:  ["Claude Code docs, Best practices", "https://code.claude.com/docs/en/best-practices"],
+  how:     ["Claude Code docs, How Claude Code works", "https://code.claude.com/docs/en/how-claude-code-works"],
+  memory:  ["Claude Code docs, How Claude remembers your project", "https://code.claude.com/docs/en/memory"],
+  context: ["Anthropic, Effective context engineering for AI agents (Sep 2025)", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"],
+  harness: ["Anthropic, Effective harnesses for long-running agents (Nov 2025)", "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"],
+  tools:   ["Anthropic, Writing effective tools for agents (Sep 2025)", "https://www.anthropic.com/engineering/writing-tools-for-agents"],
+  agentsmd:["AGENTS.md, an open format for agent instructions", "https://agents.md/"],
+  rot:     ["Chroma, Context Rot (Jul 2025)", "https://www.trychroma.com/research/context-rot"],
+  metr25:  ["METR, Impact of early-2025 AI on experienced developers (Jul 2025)", "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"],
+  metr26:  ["METR, Changing our developer productivity experiment design (Feb 2026)", "https://metr.org/blog/2026-02-24-uplift-update/"],
+  dora:    ["Google Cloud / DORA, State of AI-assisted Software Development 2025", "https://dora.dev/research/2025/dora-report/"],
+  so:      ["Stack Overflow Developer Survey 2025, AI", "https://survey.stackoverflow.co/2025/ai"],
+  willison:["Simon Willison, Not all AI-assisted programming is vibe coding (Mar 2025)", "https://simonwillison.net/2025/Mar/19/vibe-coding/"],
+  karpathy:["Andrej Karpathy, the 'vibe coding' post on X (2 Feb 2025)", "https://x.com/karpathy/status/1886192184808149383"],
+  anthwork:["Anthropic, How AI is transforming work at Anthropic (Dec 2025)", "https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic"],
+  oemof:   ["oemof.solph documentation", "https://oemof-solph.readthedocs.io/"],
+};
+
+// ---- small SVG helpers ------------------------------------------------------------------
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const svg = (w, h, body, y0 = 0) => `<svg viewBox="0 ${y0} ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Poppins,system-ui,sans-serif">${body}</svg>`;
+const box = (x, y, w, h, fill, label, sub, opt = {}) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${opt.r ?? 12}" fill="${fill}" stroke="${opt.stroke ?? "none"}" stroke-width="${opt.sw ?? 0}"/>` +
+  `<text x="${x + w / 2}" y="${y + h / 2 + (sub ? -4 : 6)}" text-anchor="middle" font-size="${opt.fs ?? 17}" font-weight="600" fill="${opt.ink ?? "#1d2a30"}">${esc(label)}</text>` +
+  (sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 18}" text-anchor="middle" font-size="${opt.sfs ?? 13}" fill="${opt.sink ?? "#3d4b52"}">${esc(sub)}</text>` : "");
+const text = (x, y, s, opt = {}) => `<text x="${x}" y="${y}" text-anchor="${opt.a ?? "start"}" font-size="${opt.s ?? 14}" font-weight="${opt.w ?? 400}" fill="${opt.c ?? "#1d2a30"}" ${opt.extra ?? ""}>${esc(s)}</text>`;
+const arrow = (x1, y1, x2, y2, c = "#5a6a72", w = 2.5) =>
+  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" marker-end="url(#ah)"/>`;
+const defs = c => `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c ?? "#5a6a72"}"/></marker></defs>`;
+const fmt = (v, d = 0) => (Math.round(v * 10 ** d) / 10 ** d || 0).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d});
+
+function lineChart(series, opt) {
+  // series: [{v:[...], c:"#hex", w:2, label}]; draws axes in a W x H box
+  const W = opt.W ?? 760, H = opt.H ?? 420, L = 58, R = 20, T = 34, B = 46;
+  const all = series.flatMap(s => s.v);
+  const ymin = opt.ymin ?? Math.min(0, ...all), ymax = opt.ymax ?? Math.max(...all);
+  const n = series[0].v.length;
+  const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (ymax - v) / (ymax - ymin);
+  let g = "";
+  for (let t = Math.ceil(ymin); t <= Math.floor(ymax); t += opt.ystep ?? 1) {
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t === 0 ? "#1d2a30" : "#e3eaec"}" stroke-width="${t === 0 ? 1.4 : 1}"/>` + text(L - 8, Y(t) + 4, fmt(t), {a: "end", s: 12, c: "#5a6a72"});
+  }
+  series.forEach(s => {
+    const d = s.v.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+    if (s.fill) g += `<path d="${d}L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="${s.c}" opacity=".45"/>`;
+    g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w ?? 2}"/>`;
+  });
+  g += text(L, 20, opt.title ?? "", {s: 15, w: 600}) + text(14, T + (H - T - B) / 2, opt.ylabel ?? "", {s: 12, c: "#5a6a72", extra: `transform="rotate(-90 14 ${T + (H - T - B) / 2})" text-anchor="middle"`});
+  g += text((L + W - R) / 2, H - 10, opt.xlabel ?? "", {a: "middle", s: 12, c: "#5a6a72"});
+  return {g, X, Y, W, H, L, R, T, B};
+}
+
+// ---- the steps --------------------------------------------------------------------------
+// part: which block of the lecture (shown as an orange underline in the timeline)
+const STEPS = [
+{
+  lbl: "Start", part: 0,
+  title: "Building an energy model in Python, with an AI agent",
+  text: `<p>You know PowerNodes in Excel. Today: what the same model looks like in Python, and how an AI coding agent can help you build and change it.</p>
+  <ol style="margin:0;padding-left:22px"><li>From Excel to Python: how a model is built up</li><li>A step-by-step plan</li><li>Working with an agent: <b>context</b> and <b>harness</b></li><li>Live: prompting changes into the model</li></ol>
+  <p class="key">The AI writes the code. You stay responsible for the physics.</p>`,
+  vis: () => svg(800, 260, defs() +
+    box(40, 190, 200, 120, "#e8f0dd", "PowerNodes", "Excel: sheets and rows", {r: 16}) +
+    arrow(250, 250, 320, 250) +
+    box(330, 190, 140, 120, "#fdebd9", "you + agent", "context, tests", {r: 16}) +
+    arrow(480, 250, 550, 250) +
+    box(560, 190, 200, 120, "#dfeaee", "PowerNodes Lite", "Python: classes, a loop", {r: 16}) +
+    text(400, 395, "same idea, same Net Load Signal, other tools", {a: "middle", s: 16, c: "#5a6a72"}), 160),
+  src: [],
+},
+{
+  lbl: "The model you know", part: 0,
+  title: "PowerNodes: nodes coupled by the Net Load Signal",
+  text: `<p>Every technology is a node. Nodes do not talk to each other. Each one reads the running balance of its carrier, the <b>Net Load Signal</b>, and adds or takes energy:</p>
+  <p style="text-align:center"><code>NLS_out = NLS_in + production − consumption</code></p>
+  <ul><li>NLS &lt; 0: deficit (demand still open), NLS &gt; 0: surplus</li><li>The order of the nodes is the <b>merit order</b></li><li>A heat pump couples two carriers: it takes electricity and gives heat</li></ul>
+  <p class="small">Left: one real hour from the example village (15–21 January, KNMI 2024 weather), electricity carrier, in MWh.</p>`,
+  vis: () => {
+    const w = DATA.week, k = DATA.hour, names = ["households electricity", "solar roofs", "wind turbine", "heat pump", "battery", "electricity grid"];
+    const lab = ["demand", "solar PV", "wind", "heat pump", "battery", "grid"], col = ["#F4A261", "#B8D7A2", "#B8D7A2", "#F5BD60", "#9DC3C2", "#D0E2AF"];
+    let nls = 0, g = defs();
+    names.forEach((n, j) => {
+      const d = w[n][k]; nls += d; const x = 20 + j * 128;
+      g += box(x, 150, 112, 92, col[j], lab[j], (d >= 0 ? "+" : "") + fmt(d, 2), {fs: 15});
+      if (j < names.length - 1) g += arrow(x + 112, 196, x + 126, 196);
+      g += text(x + 56, 290, "NLS", {a: "middle", s: 12, c: "#5a6a72"}) + text(x + 56, 314, fmt(nls + 0, 2), {a: "middle", s: 17, w: 700, c: nls < -1e-3 ? "#9D0505" : "#1d2a30"});
+    });
+    g += text(400, 100, `hour ${DATA.hourOfYear} of the year · electricity [MWh]`, {a: "middle", s: 16, w: 600});
+    g += text(400, 390, "after the grid the NLS is zero: the balance closes every hour", {a: "middle", s: 14, c: "#5a6a72"});
+    return svg(800, 330, g, 75);
+  },
+  src: [],
+},
+{
+  lbl: "Why Python", part: 0,
+  title: "Why move a working Excel model to Python?",
+  text: `<p>The Excel works. The reasons to move are about what comes next:</p>
+  <ul><li><b>Many runs</b>: scenarios, sensitivity analyses, other years of weather, in a loop</li>
+  <li><b>Checks that run themselves</b>: tests that prove the energy balance still closes after every change</li>
+  <li><b>Version control</b>: every change is visible, can be reviewed and undone</li>
+  <li><b>Data and tools</b>: read KNMI or ENTSO-E data directly, use an optimiser such as oemof</li>
+  <li><b>An AI agent can work in it</b>: text files, commands and tests are exactly what a coding agent can read, run and check</li></ul>
+  <p class="small">The price: you must be able to read code, and you need a way to trust results you did not compute by hand.</p>`,
+  vis: () => `<table class="t"><tr><th></th><th>Excel</th><th>Python</th></tr>
+    <tr><td>model</td><td>sheets, formulas in cells</td><td>classes and functions in text files</td></tr>
+    <tr><td>one year</td><td>8760 rows</td><td>a loop over 8760 hours</td></tr>
+    <tr><td>a new scenario</td><td>copy the workbook</td><td>a new list of nodes, or a loop over many</td></tr>
+    <tr><td>checking</td><td>by eye, by hand</td><td>automatic tests on every change</td></tr>
+    <tr><td>history</td><td>file names with dates</td><td>version control (git)</td></tr>
+    <tr><td>data input</td><td>paste into a sheet</td><td>read a file or an API</td></tr>
+    <tr><td>optimisation</td><td>Solver add-in, limited</td><td>linear programming, e.g. oemof</td></tr>
+    <tr><td>AI agent</td><td>hard to inspect cell by cell</td><td>reads, edits, runs and tests</td></tr></table>`,
+  src: ["oemof"],
+},
+{
+  lbl: "Anatomy", part: 0,
+  title: "How a Python energy model is built up",
+  text: `<p>Five layers, each in its own file. Each layer only uses the layers above it.</p>
+  <ul><li><b>Data</b>: weather and demand profiles, read from files</li>
+  <li><b>Nodes</b>: one class per technology, all with the same small contract</li>
+  <li><b>Engine</b>: walks through the hours and the merit order</li>
+  <li><b>Results</b>: NLS, load duration curve, balance, costs, derived from one set of flows</li>
+  <li><b>Tests</b>: check the physics, separate from the model</li></ul>
+  <p class="key">Separate what changes often (scenario, nodes) from what must never silently change (engine, results).</p>`,
+  vis: () => {
+    const L = [["data.py", "KNMI weather, NEDU profiles", "#e8f0dd"], ["nodes.py", "Demand, SolarPV, HeatPump, Battery, Grid …", "#fdf0d8"], ["engine.py", "for each hour: for each node: nls += step", "#dfeaee"], ["results.py", "NLS · LDC · balance · costs", "#e6f1f0"], ["report.py", "figures + report.html", "#eef3f4"]];
+    let g = defs();
+    L.forEach(([a, b, c], j) => { g += box(60, 20 + j * 92, 480, 70, c, a, b, {fs: 18}); if (j) g += arrow(300, 20 + j * 92 - 22, 300, 20 + j * 92 - 2); });
+    g += box(590, 20, 170, 438, "#fbe3d0", "tests/", "", {r: 14}) + text(675, 220, "energy balance", {a: "middle", s: 13}) + text(675, 242, "sign convention", {a: "middle", s: 13}) + text(675, 264, "battery limits", {a: "middle", s: 13}) + text(675, 286, "snapshot of KPIs", {a: "middle", s: 13});
+    g += box(60, 478, 480, 36, "#ffffff", "scenario.py: the list of nodes = the merit order", "", {stroke: "#F4A261", sw: 2, fs: 14});
+    return svg(800, 520, g);
+  },
+  src: [],
+},
+{
+  lbl: "One node", part: 0,
+  title: "One technology = one class",
+  text: `<p>The Excel sheet <i>HEAT PUMP</i> becomes a class with two things: its parameters and a <code>step</code> that is called once per hour.</p>
+  <ul><li>It only sees the NLS, never another node</li><li>It returns what it adds (+) and takes (−) per carrier</li><li>Impossible input (COP ≤ 0) is rejected with the name of the field</li></ul>
+  <p>Adding a technology means writing one such class. Nothing else changes.</p>`,
+  vis: () => `<pre class="code"><b>class</b> <u>HeatPump</u>(Node):
+    <i>"""Covers the heat deficit up to its capacity,
+    using electricity: E = Q / COP."""</i>
+    category = <u>"converter"</u>
+    carriers = (HEAT, ELECTRICITY)
+
+    <b>def</b> __init__(self, name, kw_heat, cop=3.5, **economics):
+        super().__init__(name, **economics)
+        self.kw_heat = self._check(<u>"kw_heat"</u>, kw_heat)
+        self.cop = self._check(<u>"cop"</u>, cop, above_minimum=True)
+
+    <b>def</b> step(self, h, nls):
+        <i># the heat deficit left by the nodes before me</i>
+        heat = min(max(-nls.get(HEAT, 0.0), 0.0), self.kw_heat)
+        <b>return</b> {HEAT: heat, ELECTRICITY: -heat / self.cop}</pre>`,
+  src: [],
+},
+{
+  lbl: "The engine", part: 0,
+  title: "The engine is the Excel row, in a loop",
+  text: `<p>The core of the engine is six lines. They do what the chain of sheets does in Excel: every hour, start each carrier at zero, let the nodes act in merit order, keep every flow.</p>
+  <pre class="code" style="font-size:13.5px"><b>for</b> h <b>in</b> range(8760):
+    nls = dict.fromkeys(carriers, 0.0)
+    <b>for</b> node <b>in</b> nodes:          <i># merit order</i>
+        <b>for</b> carrier, kwh <b>in</b> node.step(h, nls).items():
+            nls[carrier] += kwh
+            flows[(node.name, carrier)][h] = kwh</pre>
+  <p class="small">Right: the electricity flows per node in a winter week. Black is the NLS before the grid. A full year runs in about 1.5 s.</p>`,
+  vis: () => {
+    const w = DATA.week, cols = {"households electricity": "#F4A261", "solar roofs": "#DDA729", "wind turbine": "#49A078", "heat pump": "#9D0505", "battery": "#9DC3C2"};
+    const S = Object.entries(cols).map(([k, c]) => ({v: w[k], c, w: 1.6}));
+    S.push({v: DATA.weeknls, c: "#1d2a30", w: 3});
+    const ch = lineChart(S, {title: "Electricity, 15–21 January [MWh per hour]", ylabel: "MWh/h", xlabel: "hour of the week", ymin: -2, ymax: 2.2, ystep: 1, H: 440});
+    let leg = ""; [...Object.entries(cols), ["NLS", "#1d2a30"]].forEach(([k, c], j) => { const x = 66 + (j % 3) * 230, y = 470 + Math.floor(j / 3) * 22; leg += `<rect x="${x}" y="${y - 10}" width="16" height="5" fill="${c}"/>` + text(x + 22, y - 4, k, {s: 13}); });
+    return svg(760, 520, ch.g + leg);
+  },
+  src: [],
+},
+{
+  lbl: "Results", part: 0,
+  title: "All results come from one place",
+  text: `<p>Every KPI is derived from the same hourly flows: the NLS per carrier, the load duration curve, the energy balance, the costs.</p>
+  <p>That is what makes results <b>comparable</b>: a new node or a second engine (for example an optimiser) produces flows, and the same code turns them into numbers.</p>
+  <p class="key">Balance per carrier, every run: production + import + unserved = consumption + export + dumped.</p>
+  <p class="small">Right: the load duration curve of the electricity NLS of the example village. The flat part at zero is where the battery balances the village.</p>`,
+  vis: () => {
+    const ch = lineChart([{v: DATA.ldc, c: "#78A6B6", w: 2.5, fill: true}], {title: "Load duration curve, electricity NLS before the grid", ylabel: "MWh/h", xlabel: "hours of the year, sorted from largest surplus to largest deficit", ymin: -2, ymax: 4.5, ystep: 1, H: 420});
+    const b = DATA.bal.electricity;
+    const cards = [["local share", fmt(b["local share [%]"]) + " %"], ["import", fmt(b["import [MWh]"]) + " MWh"], ["export", fmt(b["export [MWh]"]) + " MWh"], ["peak import", fmt(b["peak import [kW]"]) + " kW"]];
+    let g = ""; cards.forEach(([a, v], j) => { const x = 60 + j * 175; g += `<rect x="${x}" y="440" width="160" height="66" rx="10" fill="#f4f7f8" stroke="#d6e0e3"/>` + text(x + 12, 464, a, {s: 12, c: "#5a6a72"}) + text(x + 12, 494, v, {s: 19, w: 700, c: "#3f6f80"}); });
+    return svg(760, 520, ch.g + g + text(600, 130, "surplus → export or curtail", {s: 13, c: "#5a6a72"}) + text(560, 360, "deficit → import", {s: 13, c: "#5a6a72"}));
+  },
+  src: [],
+},
+{
+  lbl: "Step-by-step plan", part: 1,
+  title: "A step-by-step plan for building the model",
+  text: `<p>The order matters more than the code. Each step leaves something you can check.</p>
+  <ol style="margin:0;padding-left:22px">
+  <li><b>Write down the concepts</b> before any code: carriers, sign convention, units, time step, merit order</li>
+  <li><b>Build the thinnest slice</b> that runs end to end: one demand, one PV, one grid, one carrier</li>
+  <li><b>Test the physics</b>: does the balance close, is NLS &lt; 0 a deficit, does a battery stay within its limits?</li>
+  <li><b>Freeze the results</b> of a reference case (a snapshot), so a change in numbers is never silent</li>
+  <li><b>Add nodes one at a time</b>, each with its own test; compare to the Excel where you have reference numbers</li>
+  <li><b>Write down decisions</b>: what you chose, why, and who decided</li></ol>`,
+  vis: () => {
+    const S = [["1", "Concepts", "CONCEPTS / CLAUDE.md"], ["2", "Thin slice", "demand + PV + grid"], ["3", "Physics tests", "balance, signs, limits"], ["4", "Snapshot", "reference KPIs frozen"], ["5", "Node by node", "+ test, + Excel check"], ["6", "Decisions log", "what, why, who"]];
+    let g = defs();
+    S.forEach(([n, a, b], j) => { const x = 30 + (j % 3) * 255, y = 60 + Math.floor(j / 3) * 220;
+      g += `<circle cx="${x + 30}" cy="${y + 30}" r="26" fill="#F4A261"/>` + text(x + 30, y + 39, n, {a: "middle", s: 24, w: 700, c: "#fff"});
+      g += box(x, y + 70, 220, 90, j < 4 ? "#dfeaee" : "#e8f0dd", a, b, {fs: 19});
+      if (j % 3 < 2) g += arrow(x + 224, y + 115, x + 250, y + 115); });
+    g += text(400, 500, "steps 1–4 before the first real technology; 5–6 repeat", {a: "middle", s: 15, c: "#5a6a72"});
+    return svg(800, 520, g);
+  },
+  src: ["agents", "bp2025"],
+},
+{
+  lbl: "What is an agent", part: 2,
+  title: "What a coding agent actually does",
+  text: `<p>A chat assistant answers. An <b>agent</b> decides its own next steps and uses tools: it reads files, runs commands, edits code, runs the tests, and repeats.</p>
+  <p>Claude Code describes this as a loop of three phases: <b>gather context → take action → verify results</b>, until the task is done. You can interrupt at any moment.</p>
+  <p class="small">Anthropic distinguishes <i>workflows</i> (fixed, predefined steps) from <i>agents</i> (the model directs its own process), and advises to start with the simplest solution and add complexity only when needed.</p>`,
+  vis: () => {
+    let g = defs("#3f6f80");
+    const C = [[400, 95, "gather context", "read files, search, run code"], [620, 330, "take action", "edit files, run commands"], [180, 330, "verify results", "run tests, read output"]];
+    C.forEach(([x, y, a, b]) => g += box(x - 115, y - 45, 230, 90, "#dfeaee", a, b, {fs: 18}));
+    g += arrow(500, 140, 590, 275, "#3f6f80", 3) + arrow(505, 345, 300, 345, "#3f6f80", 3) + arrow(205, 275, 300, 140, "#3f6f80", 3);
+    g += `<circle cx="400" cy="250" r="62" fill="#F4A261"/>` + text(400, 246, "model", {a: "middle", s: 18, w: 700, c: "#fff"}) + text(400, 268, "reasons", {a: "middle", s: 13, c: "#fff"});
+    g += box(250, 430, 300, 60, "#ffffff", "you: goal, review, interrupt", "", {stroke: "#F4A261", sw: 3, fs: 16});
+    return svg(800, 520, g);
+  },
+  src: ["how", "agents"],
+},
+{
+  lbl: "The harness", part: 2,
+  title: "The model reasons; the harness acts",
+  text: `<p>The language model only produces text. Everything around it, the tools, the file access, the permissions, what goes into its context, is the <b>harness</b>. The Claude Code documentation uses exactly that term for this surrounding layer.</p>
+  <p>Two kinds of control, and they are not equal:</p>
+  <ul><li><b>Guidance</b> (prompt, CLAUDE.md, skills): the model decides whether to follow it</li>
+  <li><b>Enforcement</b> (permissions, hooks, tests in CI): the harness applies it every time</li></ul>
+  <p class="key">Put a rule that must always hold in a test or a hook, not only in a sentence.</p>`,
+  vis: () => {
+    let g = "";
+    g += `<circle cx="400" cy="260" r="230" fill="#eef3f4" stroke="#78A6B6" stroke-width="3"/>`;
+    g += `<circle cx="400" cy="260" r="80" fill="#F4A261"/>` + text(400, 256, "model", {a: "middle", s: 20, w: 700, c: "#fff"}) + text(400, 280, "text in, text out", {a: "middle", s: 12, c: "#fff"});
+    const R = [["tools", "read · edit · run · search", 400, 92], ["context", "CLAUDE.md · files · compaction", 640 - 40, 200], ["permissions", "ask · allow · deny", 600, 360], ["checkpoints", "undo file changes", 400, 430], ["hooks", "scripts on every edit", 200, 360], ["sub-agents", "fresh context per task", 200, 200]];
+    R.forEach(([a, b, x, y]) => g += box(x - 92, y - 30, 184, 60, "#ffffff", a, b, {stroke: "#78A6B6", sw: 1.5, fs: 15, sfs: 11}));
+    g += text(400, 515, "harness = everything around the model", {a: "middle", s: 15, w: 600, c: "#3f6f80"});
+    return svg(800, 530, g);
+  },
+  src: ["how", "bpdocs", "harness"],
+},
+{
+  lbl: "Context", part: 2,
+  title: "Context is the scarce resource",
+  text: `<p>The agent only knows what is in its <b>context window</b>: the system prompt, your instructions, the files it read, the output of its commands. Every session starts empty.</p>
+  <ul><li>Anthropic calls context a finite <b>attention budget</b>: more is not automatically better</li>
+  <li>Measured: models get less reliable as the input grows, even on simple tasks (Chroma, "context rot", 18 models)</li>
+  <li>So: load what is needed when it is needed, start a fresh session per task, keep the briefing short</li></ul>
+  <p class="small">Current context windows are large (up to a million tokens) and fill up less often; the Claude Code docs still advise clearing between tasks.</p>`,
+  vis: () => {
+    const bar = (y, parts, label) => { let x = 120, g = text(110, y + 32, label, {a: "end", s: 14, w: 600});
+      parts.forEach(([w, c, t]) => { g += `<rect x="${x}" y="${y}" width="${w}" height="52" fill="${c}" stroke="#fff" stroke-width="2"/>`; if (w > 60) g += text(x + w / 2, y + 31, t, {a: "middle", s: 12}); x += w; });
+      return g + `<rect x="120" y="${y}" width="600" height="52" fill="none" stroke="#5a6a72" stroke-dasharray="4 4"/>`; };
+    let g = text(400, 50, "What fills the context window (illustrative, not to scale)", {a: "middle", s: 16, w: 600});
+    g += bar(100, [[70, "#cfdde2", "system"], [60, "#F4A261", "CLAUDE.md"], [90, "#e8f0dd", "task"]], "fresh task");
+    g += bar(210, [[70, "#cfdde2", "system"], [60, "#F4A261", "CLAUDE.md"], [90, "#e8f0dd", "task"], [140, "#dfeaee", "files read"], [110, "#fdf0d8", "test output"], [120, "#eef3f4", "chat"]], "long session");
+    g += text(420, 310, "old instructions and dead ends still use attention", {a: "middle", s: 13, c: "#9D0505"});
+    g += bar(360, [[70, "#cfdde2", "system"], [60, "#F4A261", "CLAUDE.md"], [80, "#e8f0dd", "summary"], [90, "#e8f0dd", "next task"]], "after /clear");
+    g += text(400, 470, "CLAUDE.md is the part that survives every reset", {a: "middle", s: 15, w: 600, c: "#3f6f80"});
+    return svg(800, 500, g);
+  },
+  src: ["context", "rot", "bpdocs", "how"],
+},
+{
+  lbl: "CLAUDE.md", part: 2,
+  title: "The briefing file: what the code cannot tell",
+  text: `<p><code>CLAUDE.md</code> (or the open format <code>AGENTS.md</code>) is read at the start of every session. It is a briefing, not a manual.</p>
+  <ul><li><b>Put in</b>: the purpose, the commands, the conventions (sign of the NLS, units), how to check the work, which decisions are yours</li>
+  <li><b>Leave out</b>: what the agent can read in the code itself</li>
+  <li><b>Keep it short</b>: the docs aim for under 200 lines; every line costs attention on every task</li>
+  <li><b>Keep it current</b>: when something is decided, write it down</li></ul>
+  <p class="small">It is context, not configuration: the model may decide a line does not apply. That is why the important rules also have a test.</p>`,
+  vis: () => `<pre class="code" style="font-size:13.5px"><i># PowerNodes Lite</i>
+A small Python version of the PowerNodes Excel model. …
+The users are energy students who know the Excel model.
+
+<i>## Commands</i>
+python run.py         <i># write output/report.html</i>
+python -m pytest -q   <i># 12 tests, a few seconds</i>
+
+<i>## Rules of the model</i>
+- Nodes never reference each other.
+- <b>NLS &lt; 0 is a deficit</b>, NLS &gt; 0 a surplus.
+- Energy is kWh per hour; the time step is one hour.
+- production + import + unserved
+    = consumption + export + dumped
+
+<i>## Definition of done</i>
+- <b>pytest passes. Show the command and its output.</b>
+- A new node gets a test of its energy balance.
+- If the numbers change, explain why in energy terms.
+  <b>Never edit a test just to make it pass.</b>
+
+<i>## Decisions</i>
+<u>Physics, units, parameter values: ask the user.</u>
+<u>Code structure: decide, and say what you chose.</u></pre>`,
+  src: ["memory", "bpdocs", "agentsmd"],
+},
+{
+  lbl: "Verify", part: 2,
+  title: "Give the agent a check to run",
+  text: `<p>Without a check, <b>you</b> become the test suite. With one, the agent can see its own mistakes and fix them before you look.</p>
+  <ul><li><b>Explore → plan → code → verify</b>: let it read first, agree on a plan, then build</li>
+  <li><b>Physics tests</b>: the balance closes, the signs are right, limits hold</li>
+  <li><b>Snapshot test</b>: the reference village gives the same KPIs; a change in results is never silent</li>
+  <li><b>Ask for evidence</b>: the command and its output, not "it works"</li>
+  <li><b>Steer early</b>: interrupt when it drifts; after two failed corrections, start fresh with a better prompt</li></ul>
+  <p class="small">Anthropic's harness experiments: agents declared work finished too early unless they had tests to pass, and were told not to remove or edit tests.</p>`,
+  vis: () => `<pre class="code" style="font-size:14px">&gt; python -m pytest -q
+<u>............</u>                                <u>[100%]</u>
+<u>12 passed</u> in 2.50s
+
+<i># what the tests check</i>
+test_energy_balance_closes_per_carrier
+test_grid_leaves_nothing_unserved
+test_demand_alone_gives_negative_nls_and_unserved_demand
+test_heat_pump_uses_heat_divided_by_cop
+test_battery_stays_within_capacity_and_conserves_energy
+test_merit_order_matters
+test_zero_size_node_does_nothing_and_costs_nothing
+test_impossible_input_is_rejected_with_node_and_field
+test_duplicate_names_are_rejected
+<b>test_example_village_kpis_unchanged</b>   <i># the snapshot</i></pre>`,
+  src: ["bpdocs", "bp2025", "harness"],
+},
+{
+  lbl: "Who decides", part: 2,
+  title: "Who decides what",
+  text: `<p>An agent will make choices for you if you let it. Make explicit which ones it may make.</p>
+  <p class="key">Software choices can be delegated. Physics cannot.</p>
+  <p>A good rule in the briefing: <i>for every choice, state it in one sentence, recommend an option, say why it beats the alternatives, and say whether it can be undone</i>. Then the agent arrives with a proposal, not a question.</p>
+  <p class="small">The same idea in Anthropic's internal study: engineers fully delegate only a small part of their work and supervise and check the rest.</p>`,
+  vis: () => `<table class="t">
+    <tr><th>kind</th><th>examples</th><th>the agent …</th></tr>
+    <tr><td>software, reversible</td><td>code structure, names, where logic lives, test design</td><td>decides, does it, tells you in one line</td></tr>
+    <tr><td>software, hard to undo</td><td>a new dependency, the scenario file format, anything that changes existing results</td><td>proposes, waits for your yes</td></tr>
+    <tr><td>domain</td><td>physics, units, KPI definitions, valid input ranges, fidelity to the Excel</td><td>shows what the Excel does, what the code does, what it would pick; <b>you decide</b></td></tr></table>`,
+  src: ["anthwork"],
+},
+{
+  lbl: "Evidence", part: 2,
+  title: "What the evidence says",
+  text: `<p>AI coding tools are widely used, and the evidence on what they deliver is mixed. Three things stand out:</p>
+  <ul><li>People are poor judges of their own speed-up: in METR's 2025 trial developers felt faster while measured slower. METR now calls that result out of date and the follow-up data unreliable.</li>
+  <li>The most common frustration is code that is <b>almost right</b>; trust in AI output is low.</li>
+  <li>DORA: AI is an <b>amplifier</b> of what a team already does well or badly. Tests, version control and fast feedback make the difference.</li></ul>
+  <p class="small">"Vibe coding" (Karpathy, 2 Feb 2025) means accepting code without reading it, meant for throwaway projects. Willison: reviewed, tested and understood AI code is just software development.</p>`,
+  vis: () => `<div class="cards">
+    <div class="card"><div class="n">−19 %</div><div class="t">speed of experienced developers with AI in a randomised trial (16 developers, 246 tasks); they believed they were ~20 % faster</div><div class="s">METR, Jul 2025; flagged as out of date, Feb 2026</div></div>
+    <div class="card"><div class="n">66 %</div><div class="t">name "AI solutions that are almost right, but not quite" as their top frustration; 33 % trust the accuracy of AI output</div><div class="s">Stack Overflow Developer Survey 2025</div></div>
+    <div class="card"><div class="n">90 %</div><div class="t">of ~5000 professionals use AI at work; 30 % have little or no trust in AI-generated code; AI is still negatively related to delivery stability</div><div class="s">DORA 2025</div></div>
+    <div class="card"><div class="n">0–20 %</div><div class="t">of their work Anthropic engineers say they can fully delegate; the rest they supervise and verify</div><div class="s">Anthropic, Dec 2025 (132 surveyed)</div></div></div>`,
+  src: ["metr25", "metr26", "so", "dora", "anthwork", "karpathy", "willison"],
+},
+{
+  lbl: "Live demo", part: 3,
+  title: "Live: prompt a change into the model",
+  text: `<p>Each prompt is one change with a test. Watch what the agent reads first, what it proposes, and how it checks.</p>
+  <div class="prompt"><span>Make the heat pump COP depend on the outdoor temperature from the weather file. Propose the formula first and ask me before you implement it.</span><button type="button">copy</button></div>
+  <div class="prompt"><span>Add an electrolyser node that turns electricity surplus into hydrogen, a hydrogen demand of 500 MWh per year, and a hydrogen storage. Add energy-balance tests.</span><button type="button">copy</button></div>
+  <div class="prompt"><span>Add CO2 emissions of grid imports as a KPI, with the emission factor as a parameter of the grid node.</span><button type="button">copy</button></div>
+  <div class="prompt"><span>Show the battery state of charge over the winter week in the report.</span><button type="button">copy</button></div>
+  <p class="small">After each change: <code>python -m pytest -q</code>, then <code>python run.py</code> and open <code>output/report.html</code>. Did the snapshot test fail? Then the agent must explain the new numbers.</p>`,
+  vis: () => {
+    let g = defs("#3f6f80");
+    const S = [["prompt", "one change, one goal"], ["agent reads", "CLAUDE.md, nodes.py"], ["plan", "you agree or correct"], ["code + test", "a node, a test"], ["pytest", "12 → 13 passed?"], ["report", "new figures"]];
+    S.forEach(([a, b], j) => { const y = 20 + j * 82; g += box(220, y, 360, 64, j === 2 ? "#fdebd9" : "#dfeaee", a, b, {fs: 17}); if (j) g += arrow(400, y - 16, 400, y - 2, "#3f6f80"); });
+    g += `<path d="M590,360 C700,330 700,190 590,180" fill="none" stroke="#F4A261" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#ah)"/>` + text(700, 275, "red? fix", {s: 14, c: "#9D0505", w: 600});
+    return svg(800, 520, g);
+  },
+  src: ["bp2025", "bpdocs"],
+},
+{
+  lbl: "Takeaways", part: 3,
+  title: "Five things to remember",
+  text: `<ol style="margin:0;padding-left:22px">
+  <li><b>Concepts first.</b> Units, signs and the balance are written down before the first line of code.</li>
+  <li><b>Context is the steering wheel.</b> A short, current briefing file does more than a long prompt.</li>
+  <li><b>The harness does the enforcing.</b> Tests, permissions and a snapshot catch what a sentence cannot.</li>
+  <li><b>Done means verified.</b> Ask for the command and its output.</li>
+  <li><b>You own the physics.</b> Delegate code, not domain decisions.</li></ol>
+  <p class="small">Try it: the repository has the model, the tests and the CLAUDE.md shown today. Sources on the left, all checked on 8 December 2026.</p>`,
+  vis: () => `<ul class="srclist">${Object.values(SRC).map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>`,
+  src: [],
+},
+];
+
+// ---- navigation -------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+let cur = 0;
+const bar = $("bar");
+STEPS.forEach((s, j) => {
+  const b = document.createElement("button");
+  b.className = "seg"; b.type = "button"; b.textContent = s.lbl; b.title = s.lbl;
+  b.onclick = () => show(j); bar.appendChild(b);
+});
+function show(j) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, j));
+  const s = STEPS[cur];
+  $("step").textContent = `STEP ${cur} / ${STEPS.length - 1} · ${["MODEL", "PLAN", "AGENTS", "LIVE"][s.part]}`;
+  $("title").textContent = s.title;
+  $("text").innerHTML = s.text;
+  $("vis").innerHTML = s.vis();
+  $("src").innerHTML = s.src.map(k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`).join("");
+  $("src").hidden = !s.src.length;
+  [...bar.children].forEach((b, i) => { b.className = "seg" + (i === cur ? " now" : i < cur ? " done" : "") + (i && STEPS[i].part !== STEPS[i - 1].part ? " part" : ""); });
+  $("text").querySelectorAll(".prompt button").forEach(btn => btn.onclick = () => {
+    navigator.clipboard?.writeText(btn.previousElementSibling.textContent).then(() => { btn.textContent = "copied"; setTimeout(() => btn.textContent = "copy", 1200); }).catch(() => {});
+  });
+  history.replaceState(null, "", "#" + cur);
+}
+$("prev").onclick = () => show(cur - 1);
+$("next").onclick = () => show(cur + 1);
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  else if (e.key === "Home") show(0);
+  else if (e.key === "End") show(STEPS.length - 1);
+  else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+});
+show(parseInt(location.hash.slice(1)) || 0);
+</script>
+</body>
+</html>

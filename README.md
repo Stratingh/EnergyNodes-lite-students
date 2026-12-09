@@ -48,6 +48,29 @@ assistant and paste the prompt from [`STARTPROMPT.md`](STARTPROMPT.md). The assi
 compares Python packages such as Streamlit, Dash and Shiny with you, and then builds your GUI in
 small steps that you check along the way.
 
+## My GUI
+
+A Streamlit dashboard in [`my_gui/`](my_gui/), planned in [`GUI_PLAN.md`](GUI_PLAN.md). Install
+it once (adds Streamlit to `.venv` and reruns the tests), then start it from the project folder:
+
+```
+python setup_env.py                                  # Windows: py setup_env.py
+.venv\Scripts\python.exe -m streamlit run my_gui/app.py   # macOS/Linux: .venv/bin/python
+```
+
+It opens at <http://localhost:8501>. Stop it with Ctrl+C in the terminal.
+
+- **Dashboard tab**: sliders for the sizes on the left, the total annual cost, local share,
+  import, export and peak import per carrier, the Net Load Signal over the year, the load
+  duration curve and the battery state of charge.
+- **Table tab**: every input in one editable table (rows in merit order), the energy balance
+  per carrier and the costs per node.
+- **Advanced settings** (left): every other input, including the WACC.
+- **Scenario file** (left): save the scenario as JSON, open one, or reset to the example village.
+
+Every number comes from `powernodes_lite/results.py`; the GUI only shows it. The helpers in
+`my_gui/model_link.py` are tested in `tests/test_my_gui.py`.
+
 ## Change the village
 
 Edit `scenario.py`: change a number, add a node, or move a node up or down the list to change

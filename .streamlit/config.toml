@@ -1,0 +1,13 @@
+# Streamlit settings for my_gui (read when Streamlit is started from the project folder).
+
+[server]
+# Only this computer can open the app, not others on the same network.
+address = "localhost"
+
+[browser]
+# Do not send usage statistics to Streamlit.
+gatherUsageStats = false
+
+[theme]
+# PowerNodes electricity blue-grey for sliders and buttons.
+primaryColor = "#78A6B6"

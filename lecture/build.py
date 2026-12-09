@@ -21,6 +21,20 @@ NODES = ["households electricity", "solar roofs", "wind turbine", "heat pump", "
          "electricity grid"]
 
 
+def plausibility(res):
+    """A few numbers to sanity-check by experience (validation slide)."""
+    f = res.flows
+    sizes = {n.name: n.size for n in SCENARIO}
+    battery = f[("battery", ELECTRICITY)]
+    heat = -f[("households heat", "heat")].sum()
+    return {
+        "pv_yield": f[("solar roofs", ELECTRICITY)].sum() / sizes["solar roofs"],
+        "wind_flh": f[("wind turbine", ELECTRICITY)].sum() / sizes["wind turbine"],
+        "battery_cycles": battery[battery > 0].sum() / sizes["battery"],
+        "boiler_share": 100 * f[("gas boiler", "heat")].sum() / heat,
+    }
+
+
 def r(values, digits=3):
     return [round(float(v), digits) for v in values]
 
@@ -37,6 +51,7 @@ if __name__ == "__main__":
         "hourOfYear": WEEK.start + hour,
         "bal": {c: {k: round(float(v), 1) for k, v in row.items()}
                 for c, row in res.balance().T.to_dict().items()},
+        "plaus": plausibility(res),
     }
     html = (HERE / "template.html").read_text(encoding="utf-8")
     (HERE / "index.html").write_text(html.replace("/*DATA*/", json.dumps(data)), encoding="utf-8")

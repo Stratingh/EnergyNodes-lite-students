@@ -113,6 +113,8 @@ const SRC = {
   karpathy:["Andrej Karpathy, the 'vibe coding' post on X (2 Feb 2025)", "https://x.com/karpathy/status/1886192184808149383"],
   anthwork:["Anthropic, How AI is transforming work at Anthropic (Dec 2025)", "https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic"],
   oemof:   ["oemof.solph documentation", "https://oemof-solph.readthedocs.io/"],
+  highs:   ["HiGHS, open-source linear optimisation solver", "https://highs.dev/"],
+  sargent: ["R.G. Sargent, Verification and validation of simulation models, Journal of Simulation 7(1), 2013", "https://doi.org/10.1057/jos.2012.20"],
 };
 
 // ---- small SVG helpers ------------------------------------------------------------------
@@ -292,6 +294,28 @@ const STEPS = [
   src: [],
 },
 {
+  lbl: "The real port", part: 0,
+  title: "The full port: which Python choices, and why",
+  text: `<p>PowerNodes Lite is the teaching version. The full port of PowerNodes, <b>EnergyNodes</b>, rests on a few choices. Each has a reason you can judge as an energy modeller.</p>
+  <ul><li><b>Modular by design</b>: in the Excel every sheet is wired to the previous one, so adding an asset means rewiring. In Python a node only declares which carriers it touches; topology and merit order are data.</li>
+  <li><b>oemof.solph</b>: the EnergyNodes concepts map one-to-one onto its building blocks (bus = carrier, source, sink, converter, storage).</li>
+  <li><b>Two engines, one results layer</b>: cost-optimal dispatch and the Excel's merit-order walk give the same kind of flows, so their KPIs are directly comparable.</li>
+  <li><b>Reproducible</b>: exact package versions, a snapshot of reference KPIs, tests on every change.</li></ul>
+  <p class="small">The optimiser only decides the dispatch of fixed assets; it does not size them. Lite keeps the modular structure, the merit-order engine and the single results layer, and leaves out oemof and the web API to stay readable.</p>`,
+  vis: () => `<table class="t">
+    <tr><th>choice</th><th>why</th><th>in Lite</th></tr>
+    <tr><td>nodes with typed ports</td><td>a technology never refers to another one; a new technology is one class</td><td>yes</td></tr>
+    <tr><td>oemof.solph</td><td>energy-system building blocks that match the EnergyNodes concepts</td><td>no</td></tr>
+    <tr><td>HiGHS solver</td><td>open-source linear solver that installs with pip, no separate solver install</td><td>no</td></tr>
+    <tr><td>merit-order engine</td><td>reproduces the Excel's NLS walk: deterministic, no solver, fast</td><td>yes</td></tr>
+    <tr><td>one results layer</td><td>every KPI from one set of hourly flows, whichever engine ran</td><td>yes</td></tr>
+    <tr><td>weather behind an interface</td><td>synthetic weather for tests, KNMI files now, downloads later without changing nodes</td><td>KNMI file</td></tr>
+    <tr><td>slack on every carrier</td><td>a run always gives a result; unserved and dumped energy are reported, never hidden</td><td>reported</td></tr>
+    <tr><td>pinned versions, snapshot, CI</td><td>the same numbers on every computer, and no silent change in results</td><td>snapshot</td></tr>
+    <tr><td>thin web API, one-file GUI</td><td>the engine stays a testable Python package; contributors only need Python</td><td>you build it</td></tr></table>`,
+  src: ["oemof", "highs"],
+},
+{
   lbl: "Step-by-step plan", part: 1,
   title: "A step-by-step plan for building the model",
   text: `<p>The order matters more than the code. Each step leaves something you can check.</p>
@@ -387,7 +411,7 @@ The users are energy students who know the Excel model.
 
 <i>## Commands</i>
 python run.py         <i># write output/report.html</i>
-python -m pytest -q   <i># 12 tests, a few seconds</i>
+python -m pytest -q   <i># all tests, a few seconds</i>
 
 <i>## Rules of the model</i>
 - Nodes never reference each other.
@@ -418,8 +442,8 @@ python -m pytest -q   <i># 12 tests, a few seconds</i>
   <li><b>Steer early</b>: interrupt when it drifts; after two failed corrections, start fresh with a better prompt</li></ul>
   <p class="small">Anthropic's harness experiments: agents declared work finished too early unless they had tests to pass, and were told not to remove or edit tests.</p>`,
   vis: () => `<pre class="code" style="font-size:14px">&gt; python -m pytest -q
-<u>............</u>                                <u>[100%]</u>
-<u>12 passed</u> in 2.50s
+<u>....................</u>                        <u>[100%]</u>
+<u>20 passed</u> in 2.54s
 
 <i># what the tests check</i>
 test_energy_balance_closes_per_carrier
@@ -431,8 +455,33 @@ test_merit_order_matters
 test_zero_size_node_does_nothing_and_costs_nothing
 test_impossible_input_is_rejected_with_node_and_field
 test_duplicate_names_are_rejected
+test_scenario_round_trip_gives_identical_results   <i># scenario files</i>
+test_a_new_node_class_appears_in_the_library_by_itself
 <b>test_example_village_kpis_unchanged</b>   <i># the snapshot</i></pre>`,
   src: ["bpdocs", "bp2025", "harness"],
+},
+{
+  lbl: "Validate", part: 2,
+  title: "Keep validating: the right model, not just working code",
+  text: `<p>Two different questions, both never finished:</p>
+  <ul><li><b>Verification</b>: is the model built right? Does the code do what we meant? (tests, energy balance)</li>
+  <li><b>Validation</b>: is it the right model for its purpose? Do the numbers match reality closely enough? (Excel reference, measurements, plausibility)</li></ul>
+  <p>With an agent this matters more, not less: code arrives fast and looks right, "almost right" is the most common frustration, and agents tend to call work finished too early. Every change, by you or the agent, can break either.</p>
+  <p class="key">Trust a number only when you know which check it passed.</p>
+  <p class="small">Right: cheap checks run all the time, expensive ones at milestones. The last row is from today's example village: would you sign these off?</p>`,
+  vis: () => { const p = DATA.plaus; return `<div style="width:100%;display:flex;flex-direction:column;gap:14px"><table class="t">
+    <tr><th>when</th><th>check</th><th>here</th></tr>
+    <tr><td>every run</td><td>the balance closes per carrier; unserved and dumped are shown</td><td>balance table, red when not zero</td></tr>
+    <tr><td>every change</td><td>all tests pass; any change in the reference KPIs is explained in energy terms</td><td><code>pytest</code>, snapshot</td></tr>
+    <tr><td>every new node</td><td>its own balance test, and a comparison with the Excel sheet on reference numbers</td><td>heat pump: E = Q / COP</td></tr>
+    <tr><td>milestones</td><td>compare with measured data or an independent method</td><td>e.g. optimiser vs merit order</td></tr>
+    <tr><td>every result</td><td>plausibility: orders of magnitude, against what you know</td><td>see below</td></tr></table>
+    <div class="cards">
+    <div class="card"><div class="n">${fmt(p.pv_yield)}</div><div class="t">kWh per kWp per year from solar (KNMI 2024, performance ratio 0.85)</div></div>
+    <div class="card"><div class="n">${fmt(p.wind_flh)}</div><div class="t">full-load hours of the wind turbine (100 m hub, wind measured at 10 m)</div></div>
+    <div class="card"><div class="n">${fmt(p.battery_cycles)}</div><div class="t">full cycles of the battery per year</div></div>
+    <div class="card"><div class="n">${fmt(p.boiler_share)} %</div><div class="t">of the heat from the gas boiler; the heat pump covers the rest</div></div></div></div>`; },
+  src: ["sargent", "harness", "so", "dora"],
 },
 {
   lbl: "Who decides", part: 2,
@@ -474,7 +523,7 @@ test_duplicate_names_are_rejected
   <p class="small">After each change: <code>python -m pytest -q</code>, then <code>python run.py</code> and open <code>output/report.html</code>. Did the snapshot test fail? Then the agent must explain the new numbers.</p>`,
   vis: () => {
     let g = defs("#3f6f80");
-    const S = [["prompt", "one change, one goal"], ["agent reads", "CLAUDE.md, nodes.py"], ["plan", "you agree or correct"], ["code + test", "a node, a test"], ["pytest", "12 → 13 passed?"], ["report", "new figures"]];
+    const S = [["prompt", "one change, one goal"], ["agent reads", "CLAUDE.md, nodes.py"], ["plan", "you agree or correct"], ["code + test", "a node, a test"], ["pytest", "all passed?"], ["report", "new figures"]];
     S.forEach(([a, b], j) => { const y = 20 + j * 82; g += box(220, y, 360, 64, j === 2 ? "#fdebd9" : "#dfeaee", a, b, {fs: 17}); if (j) g += arrow(400, y - 16, 400, y - 2, "#3f6f80"); });
     g += `<path d="M590,360 C700,330 700,190 590,180" fill="none" stroke="#F4A261" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#ah)"/>` + text(700, 275, "red? fix", {s: 14, c: "#9D0505", w: 600});
     return svg(800, 520, g);
@@ -488,7 +537,7 @@ test_duplicate_names_are_rejected
   <li><b>Concepts first.</b> Units, signs and the balance are written down before the first line of code.</li>
   <li><b>Context is the steering wheel.</b> A short, current briefing file does more than a long prompt.</li>
   <li><b>The harness does the enforcing.</b> Tests, permissions and a snapshot catch what a sentence cannot.</li>
-  <li><b>Done means verified.</b> Ask for the command and its output.</li>
+  <li><b>Verify every change, validate every result.</b> Ask for the command and its output, and check the numbers against what you know.</li>
   <li><b>You own the physics.</b> Delegate code, not domain decisions.</li></ol>
   <p class="small">Try it: the repository has the model, the tests and the CLAUDE.md shown today. Sources on the left, all checked on 8 December 2026.</p>`,
   vis: () => `<ul class="srclist">${Object.values(SRC).map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>`,

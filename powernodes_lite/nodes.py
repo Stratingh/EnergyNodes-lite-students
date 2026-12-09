@@ -10,6 +10,13 @@ technology it is talking to:
                   per carrier in kWh for this hour, as left by the nodes before this one
                   in the merit order. The node returns what it adds to (+) or takes from
                   (-) each carrier, as ``{carrier: kWh}``.
+- Every constructor argument is stored as an attribute with the same name
+  (``self.kwp = kwp``). Scenario files (``scenario_io.py``) read the values back that
+  way, and list the input fields from the constructor's arguments and defaults.
+
+Every subclass of ``Node`` is registered in ``NODE_TYPES`` automatically, so a new
+technology appears in ``scenario_io.library()`` without any other change, and so in
+any GUI that builds its palette and forms from that library.
 
 Sign convention (as in the Excel): NLS < 0 is a deficit (demand still to be covered),
 NLS > 0 is a surplus. Production is positive, consumption is negative.
@@ -31,6 +38,9 @@ HEAT = "heat"
 GAS = "gas"
 
 
+NODE_TYPES: dict[str, type] = {}   # class name -> class, filled by Node.__init_subclass__
+
+
 @dataclass
 class Context:
     """Everything a node may read in ``prepare``."""
@@ -43,6 +53,10 @@ class Node:
 
     category = "source"  # demand | source | converter | storage | grid
     carriers: tuple[str, ...] = ()
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        NODE_TYPES[cls.__name__] = cls
 
     def __init__(self, name: str, capex_per_unit: float = 0.0, opex_fraction: float = 0.0,
                  lifetime_years: float = 25.0):

@@ -8,10 +8,16 @@ well and are new to Python.
 
 ## Commands
 
+Setup is one command with any Python 3.10+: `python setup_env.py` (Windows: `py setup_env.py`).
+It creates the project environment `.venv`, installs `requirements.txt` (and
+`my_gui/requirements.txt` if present), runs the tests and the example village. Use that
+environment's Python for everything else: `.venv\Scripts\python.exe` on Windows,
+`.venv/bin/python` on macOS and Linux. Never install packages into the computer's own Python.
+
 ```
-python run.py                    # run scenario.py, write output/report.html
-python -m pytest -q              # 12 tests, a few seconds
-python tests/update_snapshot.py  # ONLY when a change is meant to alter results
+<venv-python> run.py                    # run scenario.py, write output/report.html
+<venv-python> -m pytest -q              # all tests, a few seconds
+<venv-python> tests/update_snapshot.py  # ONLY when a change is meant to alter results
 ```
 
 ## Where things are
@@ -20,6 +26,13 @@ python tests/update_snapshot.py  # ONLY when a change is meant to alter results
 - `powernodes_lite/engine.py`: the hour-by-hour merit-order walk.
 - `powernodes_lite/results.py`: every KPI is derived here from the hourly flows, nowhere else.
 - `scenario.py`: the example village. The order of the list is the merit order.
+- `powernodes_lite/scenario_io.py`: scenarios as JSON (save, open), and `library()`: every
+  node type with its input fields, units and defaults, read from the node constructors.
+
+- `START_HERE.md`: when a student asks to set up or run the project, follow this guide.
+- `BUILD_YOUR_GUI.md`: when a student wants to build their own GUI, follow this guide
+  (both are started with the prompt in `STARTPROMPT.md`). Their GUI goes in `my_gui/`, their
+  answers in `GUI_PLAN.md`.
 
 ## Rules of the model
 
@@ -29,10 +42,12 @@ python tests/update_snapshot.py  # ONLY when a change is meant to alter results
 - Balance per carrier: production + import + unserved = consumption + export + dumped.
 - A new carrier is just a new string, such as "hydrogen". Add a colour in `report.py`.
 - Impossible input is rejected in the node constructor with `self._check`, naming the field.
+- Every constructor argument is stored as an attribute with the same name (`self.kwp = kwp`).
+  A new `Node` subclass then appears in `scenario_io.library()` by itself.
 
 ## Definition of done
 
-- `python -m pytest -q` passes. Show the command and its output.
+- `<venv-python> -m pytest -q` passes. Show the command and its output.
 - A new node gets a test that checks its energy balance.
 - If the numbers of the example village change, say so, explain why in energy terms and show
   before and after. Never edit a test or the snapshot just to make it pass.

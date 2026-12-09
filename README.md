@@ -8,12 +8,22 @@ All parameter values in `scenario.py` are illustrative values for teaching, not 
 
 ## Get started
 
+**With an AI assistant (one prompt):** open an empty folder in Claude Code and paste the prompt
+from [`STARTPROMPT.md`](STARTPROMPT.md). The assistant gets the code, sets everything up inside
+the project folder, runs the model, shows the report, and then helps you build your own GUI.
+
+**By hand:** with Python 3.10 or newer,
+
 ```
-python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python run.py                    # writes output/report.html
-python -m pytest -q              # checks the physics
+python setup_env.py              # Windows: py setup_env.py
+```
+
+creates a private environment in `.venv`, installs the packages, runs the tests and the example
+village, and writes `output/report.html`. The first time takes a few minutes. Afterwards:
+
+```
+.venv\Scripts\python.exe run.py          # macOS/Linux: .venv/bin/python run.py
+.venv\Scripts\python.exe -m pytest -q    # checks the physics
 ```
 
 The lecture slides are in `lecture/index.html`; open the file in a browser.
@@ -30,10 +40,18 @@ The lecture slides are in `lecture/index.html`; open the file in a browser.
 | the RESULTS sheet | `powernodes_lite/results.py` and `output/report.html` |
 | checking by hand | `tests/`: energy balance, sign convention, battery limits, snapshot |
 
+## Build your own GUI
+
+Want to design a GUI yourself, Excel-like or as a dashboard? Open the repository in an AI coding
+assistant and paste the prompt from [`STARTPROMPT.md`](STARTPROMPT.md). The assistant follows
+[`BUILD_YOUR_GUI.md`](BUILD_YOUR_GUI.md): it asks what you want to see and how it should look,
+compares Python packages such as Streamlit, Dash and Shiny with you, and then builds your GUI in
+small steps that you check along the way.
+
 ## Change the village
 
 Edit `scenario.py`: change a number, add a node, or move a node up or down the list to change
-the merit order. Then run `python run.py` again.
+the merit order. Then run `run.py` again with the environment's Python (see Get started).
 
 ## Add a technology
 

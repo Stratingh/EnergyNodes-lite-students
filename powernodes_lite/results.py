@@ -52,6 +52,10 @@ class Results:
         """What is left after every node: < 0 unserved demand, > 0 dumped surplus."""
         return self._sum(carrier)
 
+    def storage_levels(self) -> dict[str, np.ndarray]:
+        """Energy stored at the end of every hour [kWh], per storage node."""
+        return {n.name: n.soc_kwh for n in self.nodes if hasattr(n, "soc_kwh")}
+
     def flows_frame(self) -> pd.DataFrame:
         """All hourly flows as one table, columns 'node | carrier'."""
         return pd.DataFrame({f"{n} | {c}": v for (n, c), v in self.flows.items()})
